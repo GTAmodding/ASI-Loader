@@ -59,6 +59,21 @@ __declspec(dllexport, naked) int ov_time_seek_page(void* vf, double pos)
 
 }
 
+void ShowErrorAndExit(const char * format, ...)
+{
+	char buffer[4096];
+
+	va_list vl;
+	va_start(vl, format);	
+
+	_vsnprintf_s(buffer, _countof(buffer), _TRUNCATE, format, vl);
+
+	MessageBoxA(NULL, buffer, "Silent ASI loader error", MB_OK);
+	ExitProcess(NULL);
+
+	va_end(vl);
+}
+
 struct ExcludedEntry {
 	char*			entry;
 	ExcludedEntry*	prev;
@@ -275,8 +290,23 @@ void LoadPlugins()
 			}
 		}
 
+		// Prevent loading of ASI plugins with the same file name
+		for (auto& plugin : pluginsToBeLoaded)
+		{
+			for (auto& plugin2 : pluginsToBeLoaded)
+			{
+				if (&plugin != &plugin2 && !_stricmp(plugin.pluginFilename.c_str(), plugin2.pluginFilename.c_str()))
+					ShowErrorAndExit("An ASI with name %s exists in more than one directory.\n\nDirectories:\n%s\n%s",
+						plugin.pluginFilename.c_str(),
+						plugin.dirPath.c_str(), plugin2.dirPath.c_str()
+					);
+			}
+		}
+		
 		// Load ASI plugins
-		std::sort(pluginsToBeLoaded.begin(), pluginsToBeLoaded.end(), [](tPluginToBeLoaded& a, tPluginToBeLoaded& b) { return a.pluginFilename < b.pluginFilename; });
+		std::sort(pluginsToBeLoaded.begin(), pluginsToBeLoaded.end(), [](tPluginToBeLoaded& a, tPluginToBeLoaded& b) {
+			return _stricmp(a.pluginFilename.c_str(), b.pluginFilename.c_str()) < 0;
+			});
 
 		for (auto& plugin : pluginsToBeLoaded)
 		{
@@ -285,6 +315,9 @@ void LoadPlugins()
 			// MessageBoxA(NULL, pluginPath, "Test", MB_OK);
 			LoadLibraryA(pluginPath);
 		}
+
+		// Use if debugging
+		// ExitProcess(NULL);
 	}
 
 	// Unprotect the module NOW (CLEO 4.1.1.30f crash fix)
