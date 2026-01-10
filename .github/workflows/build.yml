@@ -1,8 +1,6 @@
 name: Build ASI Loader
 
-on:
-  push:
-    branches: [ test ]
+on: push
 
 jobs:
   build:
