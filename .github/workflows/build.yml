@@ -1,0 +1,24 @@
+name: Build ASI Loader
+
+on: push
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+
+    - name: Build
+      shell: cmd
+      run: |
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars32.bat"
+        cl -c /GS- /GF /O2 vorbisFile.cpp
+        link /dll /nodefaultlib /entry:_DllMainCRTStartup@12 vorbisFile.obj Kernel32.lib LIBCMT.LIB libvcruntime.lib libucrt.lib
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v6
+      with:
+        name: vorbisFile-dll
+        path: vorbisFile.dll
